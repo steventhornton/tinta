@@ -1,4 +1,4 @@
-//! Export formats: Markdown, JSON, SRT, and VTT.
+//! Export formats: Markdown, JSON, SRT, VTT, and the transcript as plain text.
 
 use crate::db::{ChatMessage, Db, Meeting, Speaker, Turn, MCP_AUTHOR};
 use anyhow::{bail, Result};
@@ -119,18 +119,37 @@ pub fn markdown(doc: &Document) -> String {
         out.push_str(summary.trim_end());
     }
     out.push_str("\n\n## Transcript\n\n");
-    for line in doc.lines() {
-        let (name, start, text) = match line {
-            Line::Turn(t) => (doc.speaker_name(&names, t), t.start, t.text.clone()),
-            Line::Chat(c) => (format!("{} (chat)", c.sender), c.start, c.text.clone()),
-        };
-        if doc.timed() {
-            out.push_str(&format!("**{name}** [{}]: {text}\n\n", timestamp(start, '.', false)));
-        } else {
-            out.push_str(&format!("**{name}**: {text}\n\n"));
-        }
+    for line in transcript_lines(doc, &names, true) {
+        out.push_str(&line);
+        out.push_str("\n\n");
     }
     out
+}
+
+/// The transcript alone as plain text, with an empty line between turns and chat messages.
+/// A turn can have paragraphs, so a turn can take more than one line.
+pub fn transcript(doc: &Document) -> String {
+    let names = doc.names();
+    transcript_lines(doc, &names, false).into_iter().map(|line| line + "\n\n").collect::<String>().trim_end().to_string() + "\n"
+}
+
+/// One line of text for each turn and chat message, with the speaker and the time when the meeting has times.
+fn transcript_lines(doc: &Document, names: &HashMap<String, String>, bold: bool) -> Vec<String> {
+    doc.lines()
+        .into_iter()
+        .map(|line| {
+            let (name, start, text) = match line {
+                Line::Turn(t) => (doc.speaker_name(names, t), t.start, t.text.as_str()),
+                Line::Chat(c) => (format!("{} (chat)", c.sender), c.start, c.text.as_str()),
+            };
+            let name = if bold { format!("**{name}**") } else { name };
+            if doc.timed() {
+                format!("{name} [{}]: {text}", timestamp(start, '.', false))
+            } else {
+                format!("{name}: {text}")
+            }
+        })
+        .collect()
 }
 
 pub fn json(doc: &Document) -> Result<String> {
@@ -208,6 +227,7 @@ pub fn render(doc: &Document, format: &str) -> Result<String> {
     Ok(match format {
         "md" | "markdown" => markdown(doc),
         "json" => json(doc)?,
+        "txt" | "transcript" => transcript(doc),
         "srt" | "vtt" if !doc.timed() => bail!("meetings imported from Granola have no timestamps, so SRT and VTT export is not available"),
         "srt" => subtitles(doc, false),
         "vtt" => subtitles(doc, true),
@@ -302,5 +322,6 @@ mod tests {
         assert_eq!(value["chat"][0]["sender"], "Ana");
         assert_eq!(value["chat"][0]["start"], 5.0);
         assert!(!render(&doc, "srt").unwrap().contains("See the doc"));
+        assert_eq!(render(&doc, "txt").unwrap(), "Bo Chen [00:01]: Hello.\n\nAna (chat) [00:05]: See the doc\n\nBo Chen [00:10]: Bye.\n");
     }
 }

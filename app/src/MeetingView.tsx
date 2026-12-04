@@ -281,6 +281,15 @@ export function MeetingView({ id, boot, active, extension, calls, folders, tags,
     });
   }
 
+  async function copyTranscript() {
+    try {
+      await navigator.clipboard.writeText(await api.exportText(id, "txt"));
+      setMessage("Copied the transcript.");
+    } catch (e) {
+      onError(String(e));
+    }
+  }
+
   async function start() {
     setBusy("starting");
     startRequested.current = true;
@@ -528,6 +537,11 @@ export function MeetingView({ id, boot, active, extension, calls, folders, tags,
           <div className="column-head">
             <h2>Transcript</h2>
             {!ready && detail.turns.length > 0 && <span className="small muted">Live draft. You can edit it after processing.</span>}
+            {detail.turns.length > 0 && (
+              <button className="quiet" onClick={copyTranscript} title="Copy the full transcript as plain text">
+                Copy
+              </button>
+            )}
           </div>
           <Transcript detail={detail} tones={tones} editable={ready} timed={!imported} onError={onError} onChanged={load} />
         </section>
@@ -1404,6 +1418,7 @@ function MeetingTools({ detail, recording, onError, onDeleted, onMessage, onExpo
       <Menu
         label="More actions"
         items={[
+          { label: "Copy the transcript", onSelect: () => void copy(api.exportText(m.id, "txt"), "Copied the transcript.") },
           { label: "Copy as Markdown", onSelect: () => void copy(api.exportText(m.id, "md"), "Copied the meeting as Markdown.") },
           { label: "Copy the meeting ID", title: "MCP clients use the ID to find this meeting.", onSelect: () => void copy(m.id, "Copied the meeting ID.") },
           {

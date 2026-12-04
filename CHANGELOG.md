@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0 (2026-12-04)
+
+### Added
+- A "Copy" button above the transcript copies the full transcript as plain text, with the speaker and the time of each line. "Copy the transcript" in the "More actions" menu does the same.
+
 ## 0.13.3 (2026-12-03)
 
 ### Fixed
