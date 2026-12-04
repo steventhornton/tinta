@@ -44,9 +44,13 @@ pub struct Active {
     pub call_mic_muted: Option<bool>,
 }
 
-/// True when a recording of this source can be a Meet call in Chrome: Chrome itself, or all system audio.
-fn records_chrome(source: &str) -> bool {
-    source == "all" || source.starts_with("com.google.Chrome")
+/// The browser of the Meet extension when Tinta does not know it.
+const CHROME: &str = "com.google.Chrome";
+
+/// True when a recording of this source can be a Meet call in the browser of the extension: that browser itself,
+/// or all system audio. `browser` is the bundle ID of the browser, or `None` for Chrome.
+fn records_meet(source: &str, browser: Option<&str>) -> bool {
+    source == "all" || source.starts_with(browser.unwrap_or(CHROME))
 }
 
 /// A call in a desktop meeting app, such as Zoom or Microsoft Teams. The engine detects it from the audio of the app.
@@ -155,6 +159,8 @@ pub struct ExtensionState {
     pub speaking: Vec<String>,
     /// The microphone state in Meet. `None` when the page does not show it.
     pub mic_muted: Option<bool>,
+    /// The bundle ID of the browser of the extension, such as Chrome or Brave. `None` when Tinta does not know it.
+    pub browser: Option<String>,
     /// The time of the last message from a Meet call.
     #[serde(skip)]
     pub call_seen: Option<i64>,
@@ -272,7 +278,7 @@ impl AppState {
 
     /// Starts the recording of a meeting. `meet_code` is the Meet call that the recording is for, when the caller
     /// knows it, for example from a calendar event. Without it, the recording takes the Meet call that is open in
-    /// Chrome now, when the source records Chrome.
+    /// the browser of the extension now, when the source records that browser.
     pub fn start_recording(&self, id: &str, source: &str, meet_code: Option<&str>) -> Result<Active> {
         {
             let active = self.active.lock().unwrap();
@@ -299,8 +305,8 @@ impl AppState {
             // The call of the caller is not always open yet. A different call that is open now is not this recording.
             Some(code) if current && open.meeting_code.as_deref() == Some(code) => open,
             Some(code) => ExtensionState { meeting_code: Some(code.to_string()), ..Default::default() },
-            // A Meet call in Chrome does not belong to a recording of a desktop app call or of another app.
-            None if current && app_call.is_none() && records_chrome(source) => open,
+            // A Meet call in the browser does not belong to a recording of a desktop app call or of another app.
+            None if current && app_call.is_none() && records_meet(source, open.browser.as_deref()) => open,
             None => ExtensionState::default(),
         };
         let mut params = self.audio_params(id);
@@ -859,9 +865,12 @@ impl AppState {
                 let _ = db.set_setting("self_name", name);
             }
         }
-        // A recording of Chrome that started before the call joins the call at its first state message.
+        // A recording of the browser that started before the call joins the call at its first state message.
         let mut active = active;
-        let joins = |a: &&mut Active| a.meeting_code.is_none() && a.app_call.is_none() && records_chrome(&a.source);
+        let browser = snapshot.browser.clone();
+        let joins = |a: &&mut Active| {
+            a.meeting_code.is_none() && a.app_call.is_none() && records_meet(&a.source, browser.as_deref())
+        };
         if let Some(current) = active.as_mut().filter(|_| kind == "meet_state" && code.is_some()).filter(joins) {
             current.meeting_code = code.clone();
             if let Some(stored) = self.active.lock().unwrap().as_mut().filter(|a| a.meeting_id == current.meeting_id) {
@@ -936,11 +945,15 @@ impl AppState {
     }
 
     /// Registers a new native host connection and returns its number.
-    pub fn extension_connected(&self) -> u64 {
+    /// A native host connected. `browser` is the bundle ID of the browser that started it.
+    pub fn extension_connected(&self, browser: Option<String>) -> u64 {
+        if browser.is_some() {
+            self.extension.lock().unwrap().browser = browser;
+        }
         self.extension_connection.fetch_add(1, Ordering::SeqCst) + 1
     }
 
-    /// Chrome closed or the native host stopped. The Meet call counts as ended at the time of the
+    /// The browser closed or the native host stopped. The Meet call counts as ended at the time of the
     /// disconnection when no message from the call arrives in `EXTENSION_RECONNECT_MS`.
     /// A disconnection of an older connection does not change the call.
     pub fn on_extension_disconnected(&self, connection: u64) {
@@ -1156,7 +1169,7 @@ pub fn init(app: Option<AppHandle>) -> Result<Arc<AppState>> {
     let _ = STATE.set(state.clone());
     watch_calls(ENGINE_RESTART_MIN);
     calendar::watch();
-    // Test runs use their own data folder and must not change the Chrome configuration.
+    // Test runs use their own data folder and must not change the browser configuration.
     if std::env::var_os("TINTA_DATA_DIR").is_none() {
         let _ = system::install_native_host();
     }

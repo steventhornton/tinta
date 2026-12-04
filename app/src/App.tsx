@@ -1,6 +1,6 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Active, allowCalendar, allowMicrophone, api, AppCall, Bootstrap, CalendarState, ExtensionState, Meeting, on, Preview, SearchHit } from "./api";
+import { Active, allowCalendar, allowMicrophone, api, AppCall, Bootstrap, CalendarState, ExtensionState, Meeting, meetSource, on, Preview, SearchHit } from "./api";
 import { MeetingView } from "./MeetingView";
 import { MeetingList, Notice, pressable, tagList } from "./MeetingList";
 import { Mcp, Settings, Trash } from "./Settings";
@@ -239,12 +239,12 @@ export function App() {
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   // The handlers of the sidebar and of the shortcuts stay the same functions, and they call the newest code.
-  const latest = useRef({ newMeeting, openEvent, recordCall, connectCalendar, ready: false });
-  latest.current = { newMeeting, openEvent, recordCall, connectCalendar, ready: !!boot?.onboarded };
+  const latest = useRef({ newMeeting, openEvent, recordCall, connectCalendar, ready: false, extension: null as ExtensionState | null });
+  latest.current = { newMeeting, openEvent, recordCall, connectCalendar, ready: !!boot?.onboarded, extension };
   const openMeeting = useCallback((id: string) => show({ kind: "meeting", id }), [show]);
   const openEventNotes = useCallback((id: string) => void latest.current.openEvent(id, false), []);
   const openEventFrom = useCallback((id: string, join: boolean) => void latest.current.openEvent(id, join), []);
-  const recordEvent = useCallback((id: string) => void latest.current.recordCall("com.google.Chrome", id), []);
+  const recordEvent = useCallback((id: string) => void latest.current.recordCall(meetSource(latest.current.extension), id), []);
   const connect = useCallback(() => latest.current.connectCalendar(), []);
   const closeNotice = useCallback((id: string) => setClosedNotices((closed) => [...closed, id]), []);
 

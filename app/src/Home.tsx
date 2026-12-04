@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Active, AppCall, Bootstrap, CalendarState, clock, dateTime, ExtensionState, Meeting, NO_SPEECH_ERROR, PLATFORM_NAMES, Preview, relativeDate } from "./api";
+import { Active, AppCall, Bootstrap, CalendarState, clock, dateTime, ExtensionState, Meeting, meetSource, NO_SPEECH_ERROR, PLATFORM_NAMES, Preview, relativeDate } from "./api";
 import { Icon, InkMark, Name } from "./Brand";
 import { pressable } from "./MeetingList";
 import { JOIN_BEFORE_MS, NextMeetings, recorded, startsIn, timeRange } from "./NextMeetings";
@@ -66,7 +66,7 @@ export function Home({
         boot.microphone === "denied"
           ? { done: false, label: "Allow the microphone", detail: "macOS blocks it. Turn on Tinta in the Microphone settings.", action: onAllowMicrophone }
           : { done: boot.microphone === "granted", label: "Allow the microphone", detail: "macOS asks you one time.", action: onAllowMicrophone },
-        { done: everConnected, label: "Connect the Meet extension", detail: "Remote speakers get names on Google Meet in Chrome.", action: () => onSettings("extension") },
+        { done: everConnected, label: "Connect the Meet extension", detail: "Remote speakers get names on Google Meet in Chrome or Brave.", action: () => onSettings("extension") },
         { done: boot.filevault, label: "Turn on FileVault", detail: "System Settings, Privacy and Security.", action: undefined },
       ]
     : [];
@@ -118,7 +118,7 @@ export function Home({
               {people(extension?.participants.length ?? 0)} Tell everyone that you record the call.
             </p>
           </div>
-          <RecordButton ready={ready} busy={busy} onClick={() => onRecordCall("com.google.Chrome", callEvent?.id)} />
+          <RecordButton ready={ready} busy={busy} onClick={() => onRecordCall(meetSource(extension), callEvent?.id)} />
         </section>
       ) : appCall ? (
         <section className="hero hero-call">

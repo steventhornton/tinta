@@ -1,8 +1,9 @@
 # Tinta for Meet
 
-This Chrome extension sends Google Meet metadata and the messages of the call chat to the Tinta app on the same computer.
+This extension for Chrome and Brave sends Google Meet metadata and the messages of the call chat to the Tinta app on the same computer.
 The app uses the metadata to suggest names for speaker labels. It keeps the chat messages with the meeting.
 The extension sends the metadata through Chrome Native Messaging to the host `com.usetinta.tinta`.
+The app writes the host manifest for Chrome, and for Brave when Brave is on the Mac. The app finds the browser of the extension from the process that starts the host, so it records the correct browser.
 
 ## What the extension reads
 
@@ -90,7 +91,7 @@ If a tile has no circle, the extension draws a soft lavender frame inside the ti
 
 ## Load the extension unpacked
 
-1. Open `chrome://extensions` in Chrome.
+1. Open `chrome://extensions` in Chrome, or `brave://extensions` in Brave.
 2. Turn on **Developer mode**.
 3. Click **Load unpacked**.
 4. Select this `extension` directory.

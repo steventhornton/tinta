@@ -17,7 +17,7 @@ struct Engine {
         setvbuf(stdout, nil, _IOLBF, 0)
         ModelPins.setOnline(false)
         let controller = Controller()
-        Output.shared.event("ready", ["version": "0.13.3"])
+        Output.shared.event("ready", ["version": "0.14.0"])
         Controller.calls.start()
         Controller.calendar.start()
         Task.detached { await controller.prewarm() }
@@ -168,6 +168,7 @@ actor Controller {
 
     private static let knownSources: [(String, String)] = [
         ("com.google.Chrome", "Google Chrome"),
+        ("com.brave.Browser", "Brave Browser"),
         ("us.zoom.xos", "Zoom"),
         ("com.microsoft.teams2", "Microsoft Teams"),
         ("com.tinyspeck.slackmacgap", "Slack"),
