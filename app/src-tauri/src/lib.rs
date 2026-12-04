@@ -160,6 +160,7 @@ pub struct ExtensionState {
     /// The microphone state in Meet. `None` when the page does not show it.
     pub mic_muted: Option<bool>,
     /// The bundle ID of the browser of the extension, such as Chrome or Brave. `None` when Tinta does not know it.
+    /// It is the browser of the last Meet call. The extension can run in more than one browser at the same time.
     pub browser: Option<String>,
     /// The time of the last message from a Meet call.
     #[serde(skip)]
@@ -816,7 +817,8 @@ impl AppState {
     // MARK: Extension messages
 
     /// Handles a message from the Meet extension. The code takes one lock at a time.
-    pub fn on_extension_message(&self, message: &Value) -> Value {
+    /// `browser` is the bundle ID of the browser of the native host that sent the message.
+    pub fn on_extension_message(&self, message: &Value, browser: Option<&str>) -> Value {
         let t = message["t"].as_i64().unwrap_or_else(now_ms);
         let code = message["meeting_code"].as_str().map(str::to_string);
         let kind = message["type"].as_str().unwrap_or_default();
@@ -845,6 +847,10 @@ impl AppState {
                     let own = ext.self_name.clone().or(own).unwrap_or_default();
                     mark_self(&mut ext.participants, &own);
                     ext.mic_muted = message["mic_muted"].as_bool();
+                    // The browser of the call is the browser to record, not the browser that connected last.
+                    if let Some(browser) = browser.filter(|_| code.is_some()) {
+                        ext.browser = Some(browser.to_string());
+                    }
                     store_participants = Some(ext.participants.clone());
                 }
                 "active_speakers" => {
@@ -966,10 +972,14 @@ impl AppState {
 
     /// Registers a new native host connection and returns its number.
     /// A native host connected. `browser` is the bundle ID of the browser that started it.
+    /// It becomes the browser of the extension only when Tinta knows no browser yet: after that, the browser
+    /// of a Meet call replaces it. Another browser with the extension connects without a call too.
     pub fn extension_connected(&self, browser: Option<String>) -> u64 {
-        if browser.is_some() {
-            self.extension.lock().unwrap().browser = browser;
+        let mut ext = self.extension.lock().unwrap();
+        if ext.browser.is_none() {
+            ext.browser = browser;
         }
+        drop(ext);
         self.extension_connection.fetch_add(1, Ordering::SeqCst) + 1
     }
 
@@ -990,7 +1000,7 @@ impl AppState {
                 ext.meeting_code.as_deref() == Some(code.as_str()) && ext.call_seen.is_none_or(|t| t <= left_at)
             };
             if silent {
-                state.on_extension_message(&json!({"type": "meeting_ended", "meeting_code": code, "left_at": left_at}));
+                state.on_extension_message(&json!({"type": "meeting_ended", "meeting_code": code, "left_at": left_at}), None);
             }
         });
     }

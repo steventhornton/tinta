@@ -44,6 +44,7 @@ function sameExtension(a: ExtensionState | null, b: ExtensionState): boolean {
     a.title === b.title &&
     a.connected_at === b.connected_at &&
     a.mic_muted === b.mic_muted &&
+    a.browser === b.browser &&
     Math.floor((a.last_seen ?? 0) / SEEN_STEP_MS) === Math.floor((b.last_seen ?? 0) / SEEN_STEP_MS) &&
     sameNames(a.participants, b.participants)
   );
