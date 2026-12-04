@@ -1,5 +1,5 @@
-//! macOS integration: FileVault state, Time Machine exclusion, the Chrome native host
-//! manifest, peer checks for the app socket, and the user's full name.
+//! macOS integration: FileVault state, Time Machine exclusion, the native host manifests
+//! for Chrome and Brave, peer checks for the app socket, and the user's full name.
 
 use anyhow::{Context, Result};
 use serde_json::json;
@@ -51,12 +51,19 @@ pub fn helper_path(name: &str) -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(name))
 }
 
-/// Writes the Native Messaging host manifest for Chrome. Chrome starts the host only
-/// for the published extension ID.
+/// Writes the Native Messaging host manifest for Chrome, and for Brave when Brave is on this Mac.
+/// The browser starts the host only for the published extension ID.
 pub fn install_native_host() -> Result<PathBuf> {
     let dir = native_hosts_dir();
     std::fs::create_dir_all(&dir)?;
     let path = write_host_manifest(&dir, NATIVE_HOST_NAME)?;
+    // Brave reads the manifests in its own folder. Brave makes its folder at its first start.
+    let brave = brave_dir();
+    if brave.exists() {
+        let hosts = brave.join("NativeMessagingHosts");
+        std::fs::create_dir_all(&hosts)?;
+        write_host_manifest(&hosts, NATIVE_HOST_NAME)?;
+    }
     // Without the extension folder, no installed extension uses the old name.
     if dir.join(format!("{OLD_NATIVE_HOST_NAME}.json")).exists() {
         if extension_dir().exists() {
@@ -76,6 +83,10 @@ pub fn remove_old_native_host() {
 
 fn native_hosts_dir() -> PathBuf {
     dirs_home().join("Library/Application Support/Google/Chrome/NativeMessagingHosts")
+}
+
+fn brave_dir() -> PathBuf {
+    dirs_home().join("Library/Application Support/BraveSoftware/Brave-Browser")
 }
 
 fn write_host_manifest(dir: &Path, name: &str) -> Result<PathBuf> {
@@ -158,15 +169,38 @@ fn dirs_home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 
-/// The executable path of the process at the other end of a Unix socket.
-pub fn peer_path(fd: i32) -> Option<PathBuf> {
+/// The process ID of the process at the other end of a Unix socket.
+fn peer_pid(fd: i32) -> Option<libc::pid_t> {
     let mut pid: libc::pid_t = 0;
     let mut len = std::mem::size_of::<libc::pid_t>() as libc::socklen_t;
     // SOL_LOCAL = 0, LOCAL_PEERPID = 2 on macOS.
     let status = unsafe { libc::getsockopt(fd, 0, 2, &mut pid as *mut _ as *mut libc::c_void, &mut len) };
-    if status != 0 || pid <= 0 {
+    (status == 0 && pid > 0).then_some(pid)
+}
+
+/// The executable path of the process at the other end of a Unix socket.
+pub fn peer_path(fd: i32) -> Option<PathBuf> {
+    process_path(peer_pid(fd)?)
+}
+
+/// The bundle ID of the app that started the process at the other end of a Unix socket.
+/// The browser starts the native host, so for the native host it is the browser of the Meet extension.
+pub fn peer_parent_app(fd: i32) -> Option<String> {
+    let pid = peer_pid(fd)?;
+    let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<libc::proc_bsdinfo>() as i32;
+    let read = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDTBSDINFO, 0, &mut info as *mut _ as *mut libc::c_void, size) };
+    if read != size || info.pbi_ppid <= 1 {
         return None;
     }
+    // The outermost app bundle in the path, so a helper app inside a browser gives the browser.
+    let path = process_path(info.pbi_ppid as libc::pid_t)?;
+    let bundle = path.ancestors().filter(|p| p.extension().is_some_and(|e| e == "app")).last()?;
+    let url = objc2_foundation::NSURL::fileURLWithPath(&objc2_foundation::NSString::from_str(&bundle.to_string_lossy()));
+    Some(objc2_foundation::NSBundle::bundleWithURL(&url)?.bundleIdentifier()?.to_string())
+}
+
+fn process_path(pid: libc::pid_t) -> Option<PathBuf> {
     let mut buffer = vec![0u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
     let size = unsafe { libc::proc_pidpath(pid, buffer.as_mut_ptr() as *mut libc::c_void, buffer.len() as u32) };
     if size <= 0 {

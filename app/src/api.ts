@@ -103,7 +103,12 @@ export type ExtensionState = {
   participants: Participant[];
   speaking: string[];
   mic_muted: boolean | null;
+  /** The bundle ID of the browser of the extension, such as Chrome or Brave. */
+  browser: string | null;
 };
+
+/** The recording source for the Meet call of the extension: its browser, or Chrome when Tinta does not know the browser. */
+export const meetSource = (extension: ExtensionState | null) => extension?.browser ?? "com.google.Chrome";
 
 export type Active = {
   meeting_id: string;

@@ -36,7 +36,7 @@ export function useModelInstall(onChanged: () => void, onError: (e: string) => v
   return { progress, install };
 }
 
-/** The steps to load the unpacked Meet extension in Chrome. */
+/** The steps to load the unpacked Meet extension in Chrome or Brave. */
 export function ExtensionSteps({ onError }: { onError: (e: string) => void }) {
   const [folder, setFolder] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -66,15 +66,16 @@ export function ExtensionSteps({ onError }: { onError: (e: string) => void }) {
       </li>
       <li>
         <span>
-          In Chrome, open <code>chrome://extensions</code> and turn on Developer mode.
+          In Chrome, open <code>chrome://extensions</code> and turn on Developer mode. In Brave, the same address opens
+          its extensions page.
         </span>
         <button onClick={copyAddress}>{copied ? "Address copied" : "Copy the address"}</button>
       </li>
       <li>
-        <span>Drag the "Chrome extension" folder from Finder onto the Chrome extensions page.</span>
+        <span>Drag the "Chrome extension" folder from Finder onto the extensions page.</span>
       </li>
       <li>
-        <span>Restart Chrome. The Tinta icon in the Chrome toolbar shows "Connected to Tinta".</span>
+        <span>Restart the browser. The Tinta icon in the browser toolbar shows "Connected to Tinta".</span>
       </li>
     </ol>
   );
@@ -286,7 +287,7 @@ export function Onboarding({ boot, extension, granolaExport, error, onChanged, o
               </div>
               <h1>Get speaker names on Google Meet</h1>
               <p className="muted">
-                A small Chrome extension tells Tinta who speaks. It reads only participant names, who speaks, and the messages in the
+                A small extension for Chrome or Brave tells Tinta who speaks. It reads only participant names, who speaks, and the messages in the
                 call chat. It does not read captions or audio.
               </p>
               {connected ? (

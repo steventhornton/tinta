@@ -114,7 +114,7 @@ const boot: Bootstrap = {
   extension: {
     connected_at: hash() === "setup" || hash().startsWith("onboarding") ? null : now, last_seen: hash() === "setup" ? null : now,
     meeting_code: hash() === "zoom" ? null : "abc-defg-hij", title: hash() === "zoom" ? null : "Design review", self_name: "Sam Rivera",
-    participants: hash() === "zoom" ? [] : detail().participants, speaking: [], mic_muted: hash() === "recording" ? true : false,
+    participants: hash() === "zoom" ? [] : detail().participants, speaking: [], mic_muted: hash() === "recording" ? true : false, browser: "com.google.Chrome",
   },
   call_reading: hash() === "zoom", accessibility: hash() === "zoom", meeting_reminders: true, call_browser: "default", calendar,
   calls: hash() === "zoom"
@@ -147,6 +147,7 @@ export async function mockInvoke<T>(command: string): Promise<T> {
     list_sources: {
       sources: [
         { id: "com.google.Chrome", name: "Google Chrome", playing: true },
+        { id: "com.brave.Browser", name: "Brave Browser", playing: false },
         { id: "us.zoom.xos", name: "Zoom", playing: hash() === "zoom" },
         { id: "all", name: "All system audio", playing: true },
       ],

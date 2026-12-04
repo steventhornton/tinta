@@ -36,8 +36,10 @@ fn connection(state: Arc<AppState>, stream: UnixStream) -> Result<()> {
     let Some(client) = peer.as_deref().and_then(system::trusted_peer) else {
         bail!("{} is not a trusted Tinta helper", peer.map(|p| p.display().to_string()).unwrap_or_default());
     };
+    // The native host runs in the browser of the Meet extension, such as Chrome or Brave.
+    let browser = if client == "native-host" { system::peer_parent_app(stream.as_raw_fd()) } else { None };
     let mut extension_connection = None;
-    let result = requests(&state, stream, client, &mut extension_connection);
+    let result = requests(&state, stream, client, browser, &mut extension_connection);
     if let Some(generation) = extension_connection {
         state.on_extension_disconnected(generation);
     }
@@ -45,8 +47,14 @@ fn connection(state: Arc<AppState>, stream: UnixStream) -> Result<()> {
 }
 
 /// Answers the requests of one trusted connection. `extension_connection` receives the
-/// connection number when the peer is the native host.
-fn requests(state: &AppState, stream: UnixStream, client: &str, extension_connection: &mut Option<u64>) -> Result<()> {
+/// connection number when the peer is the native host. `browser` is the bundle ID of the browser of the native host.
+fn requests(
+    state: &AppState,
+    stream: UnixStream,
+    client: &str,
+    browser: Option<String>,
+    extension_connection: &mut Option<u64>,
+) -> Result<()> {
     let mut writer = stream.try_clone()?;
     let mut reader = BufReader::new(stream);
     let mut session = String::new();
@@ -71,7 +79,7 @@ fn requests(state: &AppState, stream: UnixStream, client: &str, extension_connec
             "hello" => {
                 session = request.params["session"].as_str().unwrap_or("native-host").to_string();
                 if client == "native-host" && extension_connection.is_none() {
-                    *extension_connection = Some(state.extension_connected());
+                    *extension_connection = Some(state.extension_connected(browser.clone()));
                 }
                 Response::ok(request.id, json!({"app": "tinta"}))
             }

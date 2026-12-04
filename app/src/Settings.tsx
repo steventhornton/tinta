@@ -302,7 +302,7 @@ export function Settings({ boot, section, calls, calendar, onConnectCalendar, on
           </label>
           <p className="small muted">
             Tinta uses this browser when you join from a reminder or from the list of meetings. Speaker names from Google Meet
-            need the Meet extension, which works in Google Chrome.
+            need the Meet extension, which works in Google Chrome and Brave.
           </p>
         </section>
       )}

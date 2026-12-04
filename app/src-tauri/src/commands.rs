@@ -604,14 +604,18 @@ async fn show_library() -> CommandResult<()> {
     Ok(())
 }
 
-/// Copies the bundled Chrome extension to a fixed folder and shows it in Finder.
-/// Chrome loads an unpacked extension from a folder, and the app bundle is not a good place for it.
+/// Copies the bundled extension to a fixed folder and shows it in Finder.
+/// Chrome and Brave load an unpacked extension from a folder, and the app bundle is not a good place for it.
+/// It also writes the native host manifests again, for a browser that the user installed after Tinta started.
 #[tauri::command]
 async fn prepare_extension(app: tauri::AppHandle) -> CommandResult<String> {
     use tauri::Manager;
     let source = app.path().resource_dir().map_err(err)?.join("extension");
     blocking(move || {
         let target = system::copy_extension(&source).map_err(err)?;
+        if std::env::var_os("TINTA_DATA_DIR").is_none() {
+            let _ = system::install_native_host();
+        }
         std::process::Command::new("/usr/bin/open").arg("-R").arg(&target).spawn().map_err(err)?;
         Ok(target.to_string_lossy().to_string())
     })

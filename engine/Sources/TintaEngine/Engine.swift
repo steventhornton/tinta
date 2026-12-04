@@ -168,6 +168,7 @@ actor Controller {
 
     private static let knownSources: [(String, String)] = [
         ("com.google.Chrome", "Google Chrome"),
+        ("com.brave.Browser", "Brave Browser"),
         ("us.zoom.xos", "Zoom"),
         ("com.microsoft.teams2", "Microsoft Teams"),
         ("com.tinyspeck.slackmacgap", "Slack"),

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0 (2026-12-04)
+
+### Added
+- Brave Browser is an audio source. Pick it to record a call in Brave without recording all system audio.
+- The Meet extension works in Brave. Load it in Brave the same way as in Chrome, and restart Brave. Speakers on Google Meet in Brave get names, and "Record" on a Meet call records Brave.
+
+### Changed
+- The Meet extension is version 0.6.1. Its messages say "restart your browser" instead of "restart Chrome".
+
 ## 0.14.0 (2026-12-04)
 
 ### Added

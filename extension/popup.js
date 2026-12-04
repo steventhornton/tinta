@@ -27,11 +27,11 @@ function renderApp(status) {
   if (status.host === "missing") {
     dot.className = "dot off";
     find("app-title").textContent = "Tinta is not installed";
-    find("app-detail").textContent = "Install Tinta and open it once. Then restart Chrome.";
+    find("app-detail").textContent = "Install Tinta and open it once. Then restart your browser.";
   } else if (status.host === "failing") {
     dot.className = "dot off";
     find("app-title").textContent = "Tinta does not accept the connection";
-    find("app-detail").textContent = "Open Tinta on this Mac. If this message stays, restart Chrome.";
+    find("app-detail").textContent = "Open Tinta on this Mac. If this message stays, restart your browser.";
   } else if (status.appKnown && status.app) {
     dot.className = "dot ok";
     find("app-title").textContent = "Connected to Tinta";
