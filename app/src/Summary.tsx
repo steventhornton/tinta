@@ -123,8 +123,8 @@ export function SummaryPanel({ detail, boot, onError, onMessage }: Props) {
           <h2>Summary</h2>
           <p className="small muted">
             {available
-              ? "Tinta can write a summary from your notes and the transcript with the Apple on-device model."
-              : (boot?.summaries.reason ?? "The on-device model is not available.")}
+              ? `Tinta can write a summary from your notes and the transcript with ${boot?.summaries.model ?? "the summary model"}.`
+              : (boot?.summaries.reason ?? "The summary model is not available.")}
           </p>
         </div>
         <button onClick={start} disabled={!available}>

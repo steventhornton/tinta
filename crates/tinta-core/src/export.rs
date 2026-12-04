@@ -9,7 +9,7 @@ pub struct Document {
     pub meeting: Meeting,
     pub notes: String,
     pub summary: Option<String>,
-    /// The local model that wrote the summary, or `MCP_AUTHOR`.
+    /// The model that wrote the summary, such as a local model or "Claude (sonnet)", or `MCP_AUTHOR`.
     pub summary_written_by: Option<String>,
     pub speakers: Vec<Speaker>,
     pub turns: Vec<Turn>,
@@ -114,7 +114,12 @@ pub fn markdown(doc: &Document) -> String {
     out.push_str("\n## Notes\n\n");
     out.push_str(if doc.notes.trim().is_empty() { "No notes.\n" } else { doc.notes.trim_end() });
     if let Some(summary) = &doc.summary {
-        let author = if doc.summary_written_by.as_deref() == Some(MCP_AUTHOR) { "an MCP client" } else { "a local model" };
+        let author = match doc.summary_written_by.as_deref() {
+            Some(MCP_AUTHOR) => "an MCP client",
+            // Claude and Codex run on the servers of Anthropic and OpenAI, so they are not local models.
+            Some(by) if by.starts_with("Claude") || by.starts_with("Codex") => by,
+            _ => "a local model",
+        };
         out.push_str(&format!("\n\n## Summary (written by {author})\n\n"));
         out.push_str(summary.trim_end());
     }
@@ -284,6 +289,8 @@ mod tests {
 
         db.set_summary(&m.id, "Local text.", "model", Origin::User).unwrap();
         assert!(markdown(&Document::load(&db, &m.id).unwrap()).contains("## Summary (written by a local model)"));
+        db.set_summary(&m.id, "Claude text.", "Claude (sonnet)", Origin::User).unwrap();
+        assert!(markdown(&Document::load(&db, &m.id).unwrap()).contains("## Summary (written by Claude (sonnet))"));
         db.set_summary(&m.id, "Client text.", MCP_AUTHOR, Origin::Mcp).unwrap();
         let doc = Document::load(&db, &m.id).unwrap();
         assert!(markdown(&doc).contains("## Summary (written by an MCP client)"));

@@ -187,7 +187,17 @@ export type Bootstrap = {
   /** The bundle ID of the browser for call links, or "default" for the default browser of macOS. */
   call_browser: string;
   accessibility: boolean;
-  summaries: { available: boolean; reason?: string };
+  /** The state of the summary model. `model` names the model, such as "Apple on-device model" or "qwen3:8b (Ollama)". */
+  summaries: { available: boolean; reason?: string; model?: string };
+  /** The model that writes summaries: the Apple on-device model, a model that Ollama serves on this Mac, or Claude or
+   * Codex through their command-line tools. */
+  summary_model: "apple" | "ollama" | "claude" | "codex";
+  /** The name of the Ollama model, such as "qwen3:8b". Empty when the user did not select one. */
+  ollama_model: string;
+  /** The Claude model, such as "sonnet". Empty for the default model of Claude Code. */
+  claude_model: string;
+  /** The Codex model. Empty for the default model of Codex. */
+  codex_model: string;
   filevault: boolean;
   models_installed: boolean;
   models_path: string;
@@ -243,6 +253,7 @@ export const api = {
   setCalendarHidden: (calendarId: string, hidden: boolean) => invoke<void>("set_calendar_hidden", { calendarId, hidden }),
   /** Opens the meeting of a calendar event and returns its ID. With `join`, Tinta also joins the call and records it. */
   openEvent: (id: string, join: boolean) => invoke<string>("open_event", { id, join }),
+  ollamaModels: () => invoke<{ running: boolean; models: string[] }>("ollama_models"),
   listBrowsers: () => invoke<{ browsers: Browser[]; default: Browser | null }>("list_browsers"),
   saveCallReport: (app: string, path: string) => invoke<void>("save_call_report", { app, path }),
   listSources: () => invoke<{ sources: Source[]; default_input: string; route: "speakers" | "headphones" }>("list_sources"),

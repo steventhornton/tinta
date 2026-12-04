@@ -742,8 +742,24 @@ impl AppState {
 
     // MARK: Summaries
 
+    /// The summary model of Settings, for the engine: "apple" for the Apple on-device model, "ollama" with the name
+    /// of an Ollama model, or "claude" or "codex" with a model name, or an empty name for the default model of the tool.
+    pub fn summary_config(&self) -> Value {
+        json!({
+            "provider": self.setting("summary_model", "apple"),
+            "ollama_model": self.setting("ollama_model", ""),
+            "claude_model": self.setting("claude_model", ""),
+            "codex_model": self.setting("codex_model", ""),
+        })
+    }
+
+    /// The state of the summary model of Settings: whether it can write a summary now, and why not.
+    pub fn summary_status(&self) -> Value {
+        self.engine.call("summary_status", self.summary_config(), Duration::from_secs(10)).unwrap_or(json!({"available": false}))
+    }
+
     pub fn summaries_available(&self) -> bool {
-        let status = self.engine.call("summary_status", json!({}), Duration::from_secs(10));
+        let status = self.engine.call("summary_status", self.summary_config(), Duration::from_secs(10));
         status.map(|s| s["available"].as_bool().unwrap_or(false)).unwrap_or(false)
     }
 
@@ -755,7 +771,7 @@ impl AppState {
         self.emit("summary", json!({"id": id, "error": error}));
     }
 
-    /// Writes a summary from the notes and the transcript with the local model.
+    /// Writes a summary from the notes and the transcript with the summary model of Settings.
     pub fn summarize(self: &Arc<Self>, id: &str) -> Result<()> {
         if !self.summarizing.lock().unwrap().insert(id.to_string()) {
             bail!("a summary for this meeting is already in progress");
@@ -779,13 +795,17 @@ impl AppState {
                 }
             })
             .collect();
-        let params = json!({
+        let mut params = json!({
             "title": doc.meeting.title,
             "notes": doc.notes,
             "lines": lines,
             "language": doc.meeting.language.clone().unwrap_or_else(|| "en".into()),
         });
-        let result = self.engine.call("summarize", params, Duration::from_secs(20 * 60))?;
+        for (key, value) in self.summary_config().as_object().into_iter().flatten() {
+            params[key] = value.clone();
+        }
+        // A large Ollama model can take minutes for each part of a long meeting.
+        let result = self.engine.call("summarize", params, Duration::from_secs(45 * 60))?;
         let summary = result["summary"].as_str().unwrap_or_default();
         let model = result["model"].as_str().unwrap_or("local model");
         let db = self.db.lock().unwrap();

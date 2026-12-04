@@ -125,7 +125,10 @@ actor Controller {
             session = nil
             return [:]
         case "summary_status":
-            return Summarizer.status()
+            return await Summarizer.status(params)
+        case "ollama_models":
+            guard let models = await Ollama.models() else { return ["running": false, "models": []] }
+            return ["running": true, "models": models]
         case "summarize":
             return try await Summarizer.summarize(params)
         case "finalize":
