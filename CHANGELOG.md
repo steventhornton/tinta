@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.1 (2026-12-04)
+
+### Fixed
+- With the Meet extension in both Chrome and Brave, "Record" on a Meet call records the browser of the call. Before, it could record the browser that connected to Tinta last, without the audio of the call.
+
 ## 0.14.0 (2026-12-04)
 
 ### Added

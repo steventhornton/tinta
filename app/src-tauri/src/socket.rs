@@ -85,7 +85,7 @@ fn requests(
             }
             "tools_call" if client == "mcp" => tool_call(state, &session, request.id, &request.params),
             "extension_message" if client == "native-host" => {
-                Response::ok(request.id, state.on_extension_message(&request.params))
+                Response::ok(request.id, state.on_extension_message(&request.params, browser.as_deref()))
             }
             other => Response::err(request.id, format!("method not allowed: {other}")),
         };
