@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0 (2026-12-04)
+
+### Added
+- Summaries with a model in Ollama. In Settings, Summaries, select "A model in Ollama" and pick one of your Ollama models. The model runs on this Mac, and Tinta connects to Ollama only on this Mac. Use it for meetings that the Apple on-device model refuses to summarize, such as security research.
+- Summaries with Claude or Codex. In Settings, Summaries, select "Claude, with Claude Code" or "Codex". Tinta uses Claude Code or Codex on this Mac, with the account that you signed in to. These send your notes and the transcript to Anthropic or OpenAI, and Settings says so.
+- A Markdown export names Claude or Codex when one of them wrote the summary.
+
+### Changed
+- When the Apple on-device model refuses to summarize a meeting, the message says that another model can summarize it.
+
 ## 0.13.3 (2026-12-03)
 
 ### Fixed

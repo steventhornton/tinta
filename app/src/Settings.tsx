@@ -151,23 +151,7 @@ export function Settings({ boot, section, calls, calendar, onConnectCalendar, on
         />
       </section>
 
-      <section className="panel">
-        <h3>Summaries</h3>
-        <label>
-          <input
-            type="checkbox"
-            checked={boot.auto_summary}
-            disabled={!boot.summaries.available}
-            onChange={(e) => set("auto_summary", String(e.target.checked))}
-          />{" "}
-          Write a summary after each call
-        </label>
-        <p className="small muted">
-          {boot.summaries.available
-            ? "The Apple on-device model writes the summary from your notes and the transcript. You can also write a summary from each meeting."
-            : boot.summaries.reason}
-        </p>
-      </section>
+      <SummarySettings boot={boot} set={set} onChanged={onChanged} onError={onError} />
 
       <h2 className="group-title" id="settings-recording">Recording and calls</h2>
       <section className="panel">
@@ -654,5 +638,136 @@ function McpTools({ tools }: { tools: McpTool[] }) {
         <p className="small muted">Clients cannot start or stop a recording, export files, or read the audio.</p>
       </section>
     </aside>
+  );
+}
+
+type SummarySettingsProps = {
+  boot: Bootstrap;
+  set: (key: string, value: string) => Promise<void>;
+  onChanged: () => void;
+  onError: (e: string) => void;
+};
+
+/** The model that writes summaries: the Apple on-device model, or a model that Ollama serves on this Mac. */
+function SummarySettings({ boot, set, onChanged, onError }: SummarySettingsProps) {
+  const [ollama, setOllama] = useState<{ running: boolean; models: string[] } | null>(null);
+  const ollamaSelected = boot.summary_model === "ollama";
+  const loadModels = () =>
+    api
+      .ollamaModels()
+      .then(setOllama)
+      .catch((e) => onError(String(e)));
+
+  useEffect(() => {
+    if (ollamaSelected) void loadModels();
+  }, [ollamaSelected]);
+
+  const missing = !!boot.ollama_model && !!ollama?.running && !ollama.models.includes(boot.ollama_model);
+  const cloud = boot.summary_model === "claude" || boot.summary_model === "codex";
+  const about = {
+    apple:
+      "The Apple on-device model writes the summary from your notes and the transcript. It can refuse some topics, such as security research. To summarize these topics, select another model.",
+    ollama: `${boot.ollama_model} writes the summary from your notes and the transcript, through Ollama on this Mac. Nothing leaves the Mac. Keep Ollama open.`,
+    claude: "Claude writes the summary from your notes and the transcript, through Claude Code on this Mac.",
+    codex: "Codex writes the summary from your notes and the transcript, through the Codex command on this Mac.",
+  }[boot.summary_model];
+
+  return (
+    <section className="panel">
+      <h3>Summaries</h3>
+      <label>
+        Write summaries with{" "}
+        <select value={boot.summary_model} onChange={(e) => set("summary_model", e.target.value)} aria-label="Summary model">
+          <option value="apple">The Apple on-device model</option>
+          <option value="ollama">A model in Ollama</option>
+          <option value="claude">Claude, with Claude Code</option>
+          <option value="codex">Codex</option>
+        </select>
+      </label>
+      {boot.summary_model === "claude" && (
+        <label>
+          Claude model{" "}
+          <select value={boot.claude_model} onChange={(e) => set("claude_model", e.target.value)} aria-label="Claude model">
+            <option value="">The default model of Claude Code</option>
+            <option value="sonnet">Sonnet</option>
+            <option value="opus">Opus</option>
+            <option value="haiku">Haiku</option>
+          </select>
+        </label>
+      )}
+      {boot.summary_model === "codex" && (
+        <label>
+          Codex model{" "}
+          <input
+            key={boot.codex_model}
+            defaultValue={boot.codex_model}
+            placeholder="The default model of Codex"
+            aria-label="Codex model"
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            onBlur={(e) => e.target.value.trim() !== boot.codex_model && set("codex_model", e.target.value.trim())}
+          />
+        </label>
+      )}
+      {cloud && (
+        <p className="warn small">
+          {boot.summary_model === "claude" ? "Claude Code sends" : "Codex sends"} your notes and the transcript to{" "}
+          {boot.summary_model === "claude" ? "Anthropic" : "OpenAI"}, with the account that you signed in to in{" "}
+          {boot.summary_model === "claude" ? "Claude Code" : "Codex"}. The other models run on this Mac.
+        </p>
+      )}
+      {ollamaSelected && (
+        <div className="row">
+          <label>
+            Ollama model{" "}
+            <select
+              value={boot.ollama_model}
+              onChange={(e) => set("ollama_model", e.target.value)}
+              disabled={!ollama?.running}
+              aria-label="Ollama model"
+            >
+              {!boot.ollama_model && <option value="">Select a model</option>}
+              {ollama?.models.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+              {(missing || (!ollama?.running && boot.ollama_model)) && <option value={boot.ollama_model}>{boot.ollama_model}</option>}
+            </select>
+          </label>
+          <button
+            className="quiet"
+            onClick={() => {
+              void loadModels();
+              onChanged();
+            }}
+          >
+            Check again
+          </button>
+        </div>
+      )}
+      {ollamaSelected && ollama?.running && ollama.models.length === 0 && (
+        <p className="small muted">
+          Ollama has no models. In Terminal, run <code>ollama pull qwen3:8b</code>, and then click Check again.
+        </p>
+      )}
+      {ollamaSelected && (
+        <p className="small muted">
+          A model with 8 billion parameters or more writes good summaries, for example qwen3:8b or gemma3:12b. A larger model writes
+          better summaries, but it needs more memory and takes longer.
+        </p>
+      )}
+      <label>
+        <input
+          type="checkbox"
+          checked={boot.auto_summary}
+          disabled={!boot.summaries.available}
+          onChange={(e) => set("auto_summary", String(e.target.checked))}
+        />{" "}
+        Write a summary after each call
+      </label>
+      <p className="small muted">
+        {boot.summaries.available ? `${about} You can also write a summary from each meeting.` : boot.summaries.reason}
+      </p>
+    </section>
   );
 }

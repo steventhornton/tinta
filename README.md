@@ -22,7 +22,7 @@ Write your notes, get a transcript with speaker names, and keep everything on yo
 - **Meet chat.** On Google Meet, the extension also keeps the messages of the call chat. They show in the transcript at the time they arrive. Search, export, summaries, and MCP include them.
 - **Next meetings.** Tinta reads the calendars on your Mac, with no sign-in, and shows your next meetings. A reminder before each call lets you join it and take notes with one click.
 - **Call detection.** Tinta detects calls in Google Meet, Zoom, and Microsoft Teams, offers to record them, and stops when you leave.
-- **Local summaries.** After a call, the Apple on-device model writes a summary from your notes and the transcript: an overview, key points, decisions, and action items. It runs on your Mac. Tinta keeps each version of a summary until you delete it.
+- **Local summaries.** After a call, the Apple on-device model, or a model that you run in [Ollama](https://ollama.com), writes a summary from your notes and the transcript: an overview, key points, decisions, and action items. It runs on your Mac. You can also select Claude or Codex, through Claude Code or Codex on your Mac, which send the text to Anthropic or OpenAI. Tinta keeps each version of a summary until you delete it.
 - **Your library.** Search, folders, tags, and export to Markdown, JSON, SRT, and VTT.
 - **Trash.** Deleted meetings stay in the trash for 7 days.
 - **Import from Granola.** Bring your Granola export into Tinta, with notes, transcripts, and speaker names.
@@ -38,7 +38,7 @@ Tinta has no chat assistant and no cloud AI. The transcription, the speaker sepa
 | **Network** | Tinta downloads the speech models once, when you click Install. After that, it makes no network requests: no analytics, no crash reports, and no update checks. |
 | **Storage** | SQLCipher encrypts the library, and AES-GCM encrypts the audio. The key is in your macOS Keychain. Time Machine does not back up the library. |
 | **Audio** | By default, Tinta deletes the audio 7 days after a meeting, also when the processing of the meeting failed. In Settings, under Storage, you can change this default from 0 to 30 days. You can also change the period of one meeting, or delete its audio at once. |
-| **Summaries** | The Apple on-device model writes the summaries. Tinta does not use Private Cloud Compute or any other server. A summary can contain mistakes, so check it against the transcript. |
+| **Summaries** | The Apple on-device model writes the summaries, or a model in Ollama when you select one in Settings. Tinta connects to Ollama only at `127.0.0.1`, on this Mac. Tinta does not use Private Cloud Compute or any other server, unless you select Claude or Codex in Settings. Then Claude Code or Codex sends your notes and the transcript to Anthropic or OpenAI, with the account that you signed in to in that tool. A summary can contain mistakes, so check it against the transcript. |
 | **Browser** | The Meet extension reads only the meeting code, the meeting title, the participant names, who speaks, whether your microphone is muted, and the messages in the call chat. It does not read captions or audio. |
 | **Zoom and Teams** | Tinta detects a call from the use of the microphone. It does not read the audio of the app to detect the call. When you turn on names from Zoom and Teams (beta), Tinta reads the participant names, who speaks, and whether your microphone is muted from the call window. This needs Accessibility access. Tinta does not keep other text of the window. |
 | **MCP** | MCP access is local. An AI client that reads your meetings sends that content to its own model provider. Tinta records every MCP change, so you can undo it. |
@@ -64,7 +64,7 @@ Tinta is a pilot. Processing, the library, the Granola import, and MCP work in t
 - A Mac with Apple Silicon (M1 or newer) and macOS 14.2 or later. 16 GB of memory is recommended.
 - Google Chrome, for speaker names on Google Meet.
 - The Zoom Workplace or the Microsoft Teams desktop app, for calls in Zoom or Teams. Tinta does not read Zoom or Teams calls in a browser.
-- macOS 26 or later with Apple Intelligence turned on, for summaries. Summaries support English, Spanish, and the other Apple Intelligence languages.
+- macOS 26 or later with Apple Intelligence turned on, for summaries. Summaries support English, Spanish, and the other Apple Intelligence languages. Or, for summaries on any macOS version, [Ollama](https://ollama.com) with a model such as `qwen3:8b`.
 - About 1 GB of free disk space for the app and the speech models.
 
 ## Install

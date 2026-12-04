@@ -24,8 +24,7 @@ async fn bootstrap() -> CommandResult<Value> {
         let s = state();
         let models = s.engine.call("models_status", json!({}), Duration::from_secs(20)).unwrap_or(json!({}));
         let permissions = s.engine.call("permissions", json!({}), Duration::from_secs(10)).unwrap_or(json!({}));
-        let summaries =
-            s.engine.call("summary_status", json!({}), Duration::from_secs(10)).unwrap_or(json!({"available": false}));
+        let summaries = s.summary_status();
         let mcp_path = system::helper_path("tinta-mcp");
         let mut result = {
             let db = s.db.lock().unwrap();
@@ -38,6 +37,10 @@ async fn bootstrap() -> CommandResult<Value> {
                 "onboarded": setting("onboarded", "false") == "true",
                 "auto_stop": setting("auto_stop", "true") == "true",
                 "auto_summary": setting("auto_summary", "true") == "true",
+                "summary_model": setting("summary_model", "apple"),
+                "ollama_model": setting("ollama_model", ""),
+                "claude_model": setting("claude_model", ""),
+                "codex_model": setting("codex_model", ""),
                 "audio_retention_days": db.audio_retention_days().map_err(err)?,
                 "call_reading": setting("call_reading", "false") == "true",
                 "meeting_reminders": setting("meeting_reminders", "true") == "true",
@@ -71,16 +74,25 @@ async fn bootstrap() -> CommandResult<Value> {
 async fn set_setting(key: String, value: String) -> CommandResult<()> {
     let allowed = [
         "self_name", "mcp_enabled", "last_source", "theme", "onboarded", "auto_stop", "auto_summary", "call_reading",
-        "meeting_reminders", "call_browser",
+        "meeting_reminders", "call_browser", "summary_model", "ollama_model", "claude_model", "codex_model",
     ];
     if !allowed.contains(&key.as_str()) {
         return Err(format!("unknown setting {key}"));
+    }
+    if key == "summary_model" && !["apple", "ollama", "claude", "codex"].contains(&value.as_str()) {
+        return Err(format!("unknown summary model {value}"));
     }
     state().db.lock().unwrap().set_setting(&key, &value).map_err(err)?;
     if key == "call_reading" {
         crate::watch_calls(Duration::ZERO);
     }
     Ok(())
+}
+
+/// The models that Ollama on this Mac has, and whether Ollama runs.
+#[tauri::command]
+async fn ollama_models() -> CommandResult<Value> {
+    blocking(|| state().engine.call("ollama_models", json!({}), Duration::from_secs(10)).map_err(err)).await
 }
 
 #[tauri::command]
@@ -694,6 +706,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         set_calendar_hidden,
         open_event,
         list_browsers,
+        ollama_models,
         set_mic_muted,
         show_meeting,
         save_call_report,

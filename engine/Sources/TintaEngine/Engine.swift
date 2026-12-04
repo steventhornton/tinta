@@ -17,7 +17,7 @@ struct Engine {
         setvbuf(stdout, nil, _IOLBF, 0)
         ModelPins.setOnline(false)
         let controller = Controller()
-        Output.shared.event("ready", ["version": "0.13.3"])
+        Output.shared.event("ready", ["version": "0.14.0"])
         Controller.calls.start()
         Controller.calendar.start()
         Task.detached { await controller.prewarm() }
@@ -125,7 +125,10 @@ actor Controller {
             session = nil
             return [:]
         case "summary_status":
-            return Summarizer.status()
+            return await Summarizer.status(params)
+        case "ollama_models":
+            guard let models = await Ollama.models() else { return ["running": false, "models": []] }
+            return ["running": true, "models": models]
         case "summarize":
             return try await Summarizer.summarize(params)
         case "finalize":

@@ -104,7 +104,7 @@ const calendar: Bootstrap["calendar"] = {
 };
 
 const boot: Bootstrap = {
-  self_name: "Sam Rivera", onboarded: !hash().startsWith("onboarding"), auto_stop: true, auto_summary: true, audio_retention_days: 7, summaries: { available: true }, mcp_enabled: true, theme: (localStorage.getItem("tinta-theme") as Bootstrap["theme"]) || "system", last_source: "com.google.Chrome", filevault: true,
+  self_name: "Sam Rivera", onboarded: !hash().startsWith("onboarding"), auto_stop: true, auto_summary: true, audio_retention_days: 7, summaries: { available: true, model: "Apple on-device model" }, summary_model: "apple", ollama_model: "", claude_model: "", codex_model: "", mcp_enabled: true, theme: (localStorage.getItem("tinta-theme") as Bootstrap["theme"]) || "system", last_source: "com.google.Chrome", filevault: true,
   models_path: "~/Library/Application Support/FluidAudio/Models", microphone: "granted",
   mcp_path: "/Applications/Tinta.app/Contents/MacOS/tinta-mcp",
   mcp_config: { mcpServers: { tinta: { command: "/Applications/Tinta.app/Contents/MacOS/tinta-mcp" } } },
@@ -181,6 +181,7 @@ export async function mockInvoke<T>(command: string): Promise<T> {
         { name: "delete_meeting", description: "Move a meeting to the trash. The app deletes it permanently after 7 days.", read_only: false },
       ],
     },
+    ollama_models: { running: true, models: ["gemma3:12b", "qwen3:8b"] },
     list_browsers: {
       browsers: [
         { id: "company.thebrowser.Browser", name: "Arc" },
